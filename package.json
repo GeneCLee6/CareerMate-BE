@@ -1,7 +1,7 @@
 {
   "name": "careermate_backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "Backend API for CareerMate AI: an AI careers assistant built on the Claude API, with an eval harness",
   "main": "index.js",
   "scripts": {
     "start": "node src/index.js",
@@ -22,15 +22,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GeneCLee6/careermate_backend.git"
+    "url": "git+https://github.com/GeneCLee6/CareerMate-BE.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/GeneCLee6/careermate_backend/issues"
+    "url": "https://github.com/GeneCLee6/CareerMate-BE/issues"
   },
-  "homepage": "https://github.com/GeneCLee6/careermate_backend#readme",
+  "homepage": "https://github.com/GeneCLee6/CareerMate-BE#readme",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.125.0",
     "@aws-sdk/client-s3": "^3.1109.0",
