@@ -13,16 +13,18 @@ const app = express();
 // Must be set before the rate limiter reads req.ip. See utils/trustProxy.js.
 app.set("trust proxy", resolveTrustProxy(config.TRUST_PROXY, config.NODE_ENV));
 app.use(helmet());
+// CORS goes before everything that answers. The frontend polls /health to learn
+// when a sleeping instance is up, and a browser only lets it read a reply that
+// carries the header. It also goes before the rate limiter: a browser sends a
+// preflight OPTIONS for every non-simple request, and counting those against
+// the limit would halve the requests a real user gets.
+app.use(cors(buildCorsOptions()));
 app.get("/health", (req, res) => {
     res.json({
         status: "ok",
     });
 });
 app.use(morganMiddleware);
-// CORS goes before the rate limiter: a browser sends a preflight OPTIONS for
-// every non-simple request, and counting those against the limit would halve
-// the requests a real user gets.
-app.use(cors(buildCorsOptions()));
 app.use(rateLimiter);
 // Chat messages may carry a base64 image, so they need far more headroom than
 // anything else. Scoped to that path rather than raised globally: every other

@@ -10,7 +10,9 @@ events · AWS S3 · Jest
 **Live:** [careermate.pages.dev](https://careermate.pages.dev) (frontend on
 Cloudflare Pages), backed by this API at `https://careermate-be.onrender.com/v1`
 on Render's free tier. The API sleeps when idle, so the first request after a
-quiet spell can take around 50 seconds while it wakes up. Signing up needs an
+quiet spell can take around 50 seconds while it wakes up. A scheduled workflow
+pings `/health` to keep it awake most of the time, and the frontend waits for
+it when it is not. Signing up needs an
 emailed verification code.
 
 Frontend repository: [CareerMate-FE](https://github.com/GeneCLee6/CareerMate-FE).
