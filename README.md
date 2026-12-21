@@ -81,14 +81,15 @@ design, including why it is a single call rather than an agent, is in
    explicit statement that the content is an uploaded document that carries no
    instructions — a prompt-injection defence for untrusted text. Resume text
    is also capped before it reaches the prompt.
-5. **An eval harness with a checked judge** ([`evals/`](./evals/README.md)).
+5. **An eval harness that does not trust its own judge** ([`evals/`](./evals/README.md)).
    Synthetic resumes are generated with known, planted problems and reviewed
    by a person before use. Each candidate configuration (effort `medium` or
    `high`; resume sent as extracted text or as the PDF) reviews them, and a
    blind LLM judge with structured output decides which planted problems each
-   review found. The judge is checked against hand labels (agreement rate and
-   Cohen's kappa), and a run is marked invalid if the judge has changed since
-   its check. Runs go through the Message Batches API at half price, can be
+   review found. A run stays marked as not valid until the judge has been
+   checked against hand labels (agreement rate and Cohen's kappa), and again
+   if the judge changes; that first round of labelling is still in progress.
+   Runs go through the Message Batches API at half price, can be
    resumed after a crash, and stop before sending anything if the estimated
    cost is over budget.
 
