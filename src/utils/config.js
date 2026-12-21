@@ -1,4 +1,5 @@
 require("dotenv").config({ quiet: true });
+const { wholeNumber } = require("./wholeNumber");
 
 const requiredConfigs = {
     MONGODB_URI: process.env.MONGODB_URI,
@@ -16,6 +17,9 @@ const optionalConfigs = {
     // Optional on purpose: the app boots without it and the chat routes
     // report themselves as unconfigured rather than the server failing.
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+    // AI messages per UTC day, for one account and for the whole site.
+    CHAT_DAILY_USER_LIMIT: wholeNumber(process.env.CHAT_DAILY_USER_LIMIT, 20),
+    CHAT_DAILY_TOTAL_LIMIT: wholeNumber(process.env.CHAT_DAILY_TOTAL_LIMIT, 200),
     // Email delivery. Without these the app still runs; outside production the
     // message is logged instead of sent, so the flow can be exercised.
     BREVO_API_KEY: process.env.BREVO_API_KEY,

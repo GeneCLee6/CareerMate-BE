@@ -3,6 +3,7 @@ const Message = require("./message.model");
 const Resume = require("../resumes/resume.model");
 const User = require("../users/user.model");
 const claudeService = require("./claude.service");
+const { reserveMessage } = require("./usage.service");
 const NotFoundException = require("../exceptions/NotFound.exception");
 const { isObjectId } = require("../utils/objectId");
 const { prepare } = require("./attachments");
@@ -78,12 +79,20 @@ async function startTurn(req) {
     const { blocks, metadata } = await prepare(attachments);
 
     const isNewConversation = !req.params.id;
-    const conversation = isNewConversation
-        ? await Conversation.create({
-              user: userId,
-              title: titleFrom(content, metadata),
-          })
+    const existing = isNewConversation
+        ? null
         : await findOwnConversation(req.params.id, userId);
+
+    // After the checks above, so a rejected request costs nothing, and before
+    // anything is written, so a user over the limit leaves nothing behind.
+    const releaseMessage = await reserveMessage(userId);
+
+    const conversation =
+        existing ??
+        (await Conversation.create({
+            user: userId,
+            title: titleFrom(content, metadata),
+        }));
 
     const userMessage = await Message.create({
         conversation: conversation._id,
@@ -114,6 +123,7 @@ async function startTurn(req) {
         conversation,
         isNewConversation,
         userMessage,
+        releaseMessage,
         request: { user, resumes, history, attachmentBlocks: blocks },
     };
 }
@@ -151,6 +161,7 @@ const sendMessage = async (req, res) => {
         reply = await claudeService.createReply(turn.request);
     } catch (error) {
         await rollBackTurn(turn);
+        await turn.releaseMessage();
         throw error;
     }
 
@@ -235,10 +246,13 @@ const streamMessage = async (req, res) => {
         settled = true;
         await rollBackTurn(turn);
         if (cancel.signal.aborted) {
+            // The message stays counted: the model had already started, and
+            // giving it back would make "send, then leave" free and unlimited.
             logger.info("Client left before the reply finished", {
                 conversation: turn.conversation._id.toString(),
             });
         } else {
+            await turn.releaseMessage();
             stream.send("error", publicError(error));
         }
     } finally {

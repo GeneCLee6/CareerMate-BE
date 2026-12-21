@@ -150,6 +150,7 @@ full field list is in `.env.example`.
 | `S3_BUCKET` | ✅ | Bucket name |
 | `AWS_REGION` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | ✅ when uploads are used | R2 uses the same fields |
 | `ANTHROPIC_API_KEY` | ❌ | Without it the chat returns 503; the service still runs |
+| `CHAT_DAILY_USER_LIMIT` / `CHAT_DAILY_TOTAL_LIMIT` | ❌ | AI messages per UTC day, per account (default 20) and site-wide (default 200); `0` turns the assistant off. Set a monthly spend limit in the Claude Console as well |
 | `BREVO_API_KEY` / `EMAIL_FROM_ADDRESS` | ❌ in development, ✅ in production | Without them, production email sending returns 503 |
 | `EMAIL_SUPPORT_ADDRESS` | ❌ | Shown in the email footer; the line is omitted when unset |
 | `APP_URL` | ❌ | Used for the link in the email footer |
@@ -159,6 +160,11 @@ full field list is in `.env.example`.
 
 > The sender address must be verified in Brevo under *Senders, domains, IPs*.
 > An unverified sender is rejected with `Sender not valid`.
+>
+> If Brevo restricts API calls by IP (*Security → Authorised IPs*), add the
+> host's outbound addresses. Render lists them under *Connect* on the service
+> page. Otherwise sending fails with 401 `unrecognised IP address`, and the
+> user sees "Something unexpected happened" on sign-up and password reset.
 
 ## 8. Streaming through the host
 
