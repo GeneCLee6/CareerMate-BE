@@ -11,6 +11,8 @@ const mockMessageCreate = jest.fn();
 const mockMessageDeleteOne = jest.fn();
 const mockStreamReply = jest.fn();
 const mockAssertConfigured = jest.fn();
+const mockReserveMessage = jest.fn();
+const mockRelease = jest.fn();
 
 jest.mock("./conversation.model", () => ({
     create: (...args) => mockConversationCreate(...args),
@@ -37,6 +39,9 @@ jest.mock("./attachments", () => ({
 jest.mock("./claude.service", () => ({
     streamReply: (...args) => mockStreamReply(...args),
     assertConfigured: (...args) => mockAssertConfigured(...args),
+}));
+jest.mock("./usage.service", () => ({
+    reserveMessage: (...args) => mockReserveMessage(...args),
 }));
 jest.mock("../utils/logger", () => ({ info: jest.fn(), error: jest.fn(), warn: jest.fn() }));
 
@@ -86,10 +91,48 @@ function request() {
 
 beforeEach(() => {
     jest.clearAllMocks();
+    mockReserveMessage.mockResolvedValue(mockRelease);
     mockConversationCreate.mockResolvedValue(conversation);
     mockMessageCreate.mockImplementation(async ({ role }) =>
         role === "user" ? userMessage : assistantMessage,
     );
+});
+
+describe("the daily limit", () => {
+    it("rejects before the stream opens and stores nothing", async () => {
+        mockReserveMessage.mockRejectedValue(new AppException(429, "Used up"));
+        const res = fakeResponse();
+
+        await expect(streamMessage(request(), res)).rejects.toMatchObject({ status: 429 });
+
+        expect(mockReserveMessage).toHaveBeenCalledWith("user1");
+        expect(mockConversationCreate).not.toHaveBeenCalled();
+        expect(mockMessageCreate).not.toHaveBeenCalled();
+        expect(mockStreamReply).not.toHaveBeenCalled();
+        expect(res.written).toBe("");
+    });
+
+    it("keeps the message counted when a reply arrives", async () => {
+        mockStreamReply.mockResolvedValue({ text: "Hello there.", usage: {} });
+        await streamMessage(request(), fakeResponse());
+        expect(mockRelease).not.toHaveBeenCalled();
+    });
+
+    it("gives the message back when the model fails", async () => {
+        mockStreamReply.mockRejectedValue(new AppException(502, "Unavailable"));
+        await streamMessage(request(), fakeResponse());
+        expect(mockRelease).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the message counted when the client leaves mid-reply", async () => {
+        const res = fakeResponse();
+        mockStreamReply.mockImplementation(async () => {
+            res.emit("close");
+            throw new Error("aborted");
+        });
+        await streamMessage(request(), res);
+        expect(mockRelease).not.toHaveBeenCalled();
+    });
 });
 
 describe("streamMessage", () => {

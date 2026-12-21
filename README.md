@@ -106,7 +106,7 @@ balancer.
 | Files | AWS S3 presigned uploads; `pdf-parse` for resume text |
 | Auth | JWT, bcrypt, emailed verification codes |
 | Email | Brevo |
-| Hardening | helmet, CORS allow-list, express-rate-limit, winston logging |
+| Hardening | helmet, CORS allow-list, express-rate-limit, daily AI message caps per account and site-wide, winston logging |
 | Tests | Jest, supertest |
 
 ## Getting started
@@ -130,6 +130,7 @@ start without them.
 | Variable | What it enables |
 | --- | --- |
 | `ANTHROPIC_API_KEY` | The assistant. Without it, `/v1/chat/status` reports `configured: false` and sending a message returns 503 |
+| `CHAT_DAILY_USER_LIMIT`, `CHAT_DAILY_TOTAL_LIMIT` | AI messages per UTC day, per account (20) and for the whole site (200). Over the limit, sending returns 429 |
 | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `CLOUDFRONT_DOMAIN` | Resume and avatar uploads, and avatar URLs |
 | `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME`, `EMAIL_SUPPORT_ADDRESS`, `APP_URL` | Sending email. Outside production, emails are written to the log instead, so the verification flow stays testable. In production, sending without them returns 503 |
 | `CORS_ORIGINS` | Allowed frontend origins (required in production) |
